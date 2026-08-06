@@ -1903,6 +1903,15 @@ pub enum MessageSendEvent {
 		/// The message which should be sent.
 		msg: ChannelReestablish,
 	},
+	/// Used to indicate that an eltoo channel message (any of the eltoo message set, including
+	/// the BOLT 2 HTLC update messages eltoo reuses) should be sent to the peer with the given
+	/// node_id.
+	SendEltooMessage {
+		/// The node_id of the node which should receive this message
+		node_id: PublicKey,
+		/// The message which should be sent.
+		msg: crate::ln::eltoo::channelmanager::EltooWireMessage,
+	},
 	/// Used to send a channel_announcement and channel_update to a specific peer, likely on
 	/// initial connection to ensure our peers know about our channels.
 	SendChannelAnnouncement {
@@ -2193,6 +2202,66 @@ pub trait ChannelMessageHandler: BaseMessageHandler {
 	/// Handle an incoming `channel_update` message from the given peer.
 	fn handle_channel_update(&self, their_node_id: PublicKey, msg: &ChannelUpdate);
 
+	// Eltoo channels (all methods default to dropping the message, matching the
+	// ignore-unknown-odd-type behavior for handlers without eltoo support):
+	/// Handle an incoming `open_channel_eltoo` message from the given peer.
+	fn handle_open_channel_eltoo(
+		&self, _their_node_id: PublicKey, _msg: &crate::ln::eltoo::msgs::OpenChannelEltoo,
+	) {
+	}
+	/// Handle an incoming `accept_channel_eltoo` message from the given peer.
+	fn handle_accept_channel_eltoo(
+		&self, _their_node_id: PublicKey, _msg: &crate::ln::eltoo::msgs::AcceptChannelEltoo,
+	) {
+	}
+	/// Handle an incoming `funding_created_eltoo` message from the given peer.
+	fn handle_funding_created_eltoo(
+		&self, _their_node_id: PublicKey, _msg: &crate::ln::eltoo::msgs::FundingCreatedEltoo,
+	) {
+	}
+	/// Handle an incoming `funding_signed_eltoo` message from the given peer.
+	fn handle_funding_signed_eltoo(
+		&self, _their_node_id: PublicKey, _msg: &crate::ln::eltoo::msgs::FundingSignedEltoo,
+	) {
+	}
+	/// Handle an incoming `channel_ready_eltoo` message from the given peer.
+	fn handle_channel_ready_eltoo(
+		&self, _their_node_id: PublicKey, _msg: &crate::ln::eltoo::msgs::ChannelReadyEltoo,
+	) {
+	}
+	/// Handle an incoming `shutdown_eltoo` message from the given peer.
+	fn handle_shutdown_eltoo(
+		&self, _their_node_id: PublicKey, _msg: &crate::ln::eltoo::msgs::ShutdownEltoo,
+	) {
+	}
+	/// Handle an incoming `closing_signed_eltoo` message from the given peer.
+	fn handle_closing_signed_eltoo(
+		&self, _their_node_id: PublicKey, _msg: &crate::ln::eltoo::msgs::ClosingSignedEltoo,
+	) {
+	}
+	/// Handle an incoming `update_signed` message from the given peer.
+	fn handle_update_signed(
+		&self, _their_node_id: PublicKey, _msg: &crate::ln::eltoo::msgs::UpdateSigned,
+	) {
+	}
+	/// Handle an incoming `update_signed_ack` message from the given peer.
+	fn handle_update_signed_ack(
+		&self, _their_node_id: PublicKey, _msg: &crate::ln::eltoo::msgs::UpdateSignedAck,
+	) {
+	}
+	/// Handle an incoming `channel_reestablish_eltoo` message from the given peer.
+	fn handle_channel_reestablish_eltoo(
+		&self, _their_node_id: PublicKey, _msg: &crate::ln::eltoo::msgs::ChannelReestablishEltoo,
+	) {
+	}
+	/// Handle an incoming `update_noop` message from the given peer.
+	fn handle_update_noop(
+		&self, _their_node_id: PublicKey, _msg: &crate::ln::eltoo::msgs::UpdateNoop,
+	) {
+	}
+	/// Handle an incoming `yield` message from the given peer.
+	fn handle_yield(&self, _their_node_id: PublicKey, _msg: &crate::ln::eltoo::msgs::Yield) {}
+
 	// Error:
 	/// Handle an incoming `error` message from the given peer.
 	fn handle_error(&self, their_node_id: PublicKey, msg: &ErrorMessage);
@@ -2335,6 +2404,66 @@ impl<T: ChannelMessageHandler + ?Sized, C: Deref<Target = T>> ChannelMessageHand
 	}
 	fn handle_error(&self, their_node_id: PublicKey, msg: &ErrorMessage) {
 		self.deref().handle_error(their_node_id, msg)
+	}
+	// Eltoo messages: without these explicit forwards, a `Deref`-wrapped handler would
+	// silently fall back to the trait's default drop-the-message bodies.
+	fn handle_open_channel_eltoo(
+		&self, their_node_id: PublicKey, msg: &crate::ln::eltoo::msgs::OpenChannelEltoo,
+	) {
+		self.deref().handle_open_channel_eltoo(their_node_id, msg)
+	}
+	fn handle_accept_channel_eltoo(
+		&self, their_node_id: PublicKey, msg: &crate::ln::eltoo::msgs::AcceptChannelEltoo,
+	) {
+		self.deref().handle_accept_channel_eltoo(their_node_id, msg)
+	}
+	fn handle_funding_created_eltoo(
+		&self, their_node_id: PublicKey, msg: &crate::ln::eltoo::msgs::FundingCreatedEltoo,
+	) {
+		self.deref().handle_funding_created_eltoo(their_node_id, msg)
+	}
+	fn handle_funding_signed_eltoo(
+		&self, their_node_id: PublicKey, msg: &crate::ln::eltoo::msgs::FundingSignedEltoo,
+	) {
+		self.deref().handle_funding_signed_eltoo(their_node_id, msg)
+	}
+	fn handle_channel_ready_eltoo(
+		&self, their_node_id: PublicKey, msg: &crate::ln::eltoo::msgs::ChannelReadyEltoo,
+	) {
+		self.deref().handle_channel_ready_eltoo(their_node_id, msg)
+	}
+	fn handle_shutdown_eltoo(
+		&self, their_node_id: PublicKey, msg: &crate::ln::eltoo::msgs::ShutdownEltoo,
+	) {
+		self.deref().handle_shutdown_eltoo(their_node_id, msg)
+	}
+	fn handle_closing_signed_eltoo(
+		&self, their_node_id: PublicKey, msg: &crate::ln::eltoo::msgs::ClosingSignedEltoo,
+	) {
+		self.deref().handle_closing_signed_eltoo(their_node_id, msg)
+	}
+	fn handle_update_signed(
+		&self, their_node_id: PublicKey, msg: &crate::ln::eltoo::msgs::UpdateSigned,
+	) {
+		self.deref().handle_update_signed(their_node_id, msg)
+	}
+	fn handle_update_signed_ack(
+		&self, their_node_id: PublicKey, msg: &crate::ln::eltoo::msgs::UpdateSignedAck,
+	) {
+		self.deref().handle_update_signed_ack(their_node_id, msg)
+	}
+	fn handle_channel_reestablish_eltoo(
+		&self, their_node_id: PublicKey, msg: &crate::ln::eltoo::msgs::ChannelReestablishEltoo,
+	) {
+		self.deref().handle_channel_reestablish_eltoo(their_node_id, msg)
+	}
+	fn handle_update_noop(
+		&self, their_node_id: PublicKey, msg: &crate::ln::eltoo::msgs::UpdateNoop,
+	) {
+		self.deref().handle_update_noop(their_node_id, msg)
+	}
+	fn handle_yield(&self, their_node_id: PublicKey, msg: &crate::ln::eltoo::msgs::Yield) {
+		self.deref().handle_yield(their_node_id, msg)
 	}
 	fn get_chain_hashes(&self) -> Option<Vec<ChainHash>> {
 		self.deref().get_chain_hashes()

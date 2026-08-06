@@ -2528,6 +2528,49 @@ impl<
 				self.message_handler.chan_handler.handle_channel_reestablish(their_node_id, &msg);
 			},
 
+			// Eltoo channel messages:
+			Message::OpenChannelEltoo(msg) => {
+				self.message_handler.chan_handler.handle_open_channel_eltoo(their_node_id, &msg);
+			},
+			Message::AcceptChannelEltoo(msg) => {
+				let chan_handler = &self.message_handler.chan_handler;
+				chan_handler.handle_accept_channel_eltoo(their_node_id, &msg);
+			},
+			Message::FundingCreatedEltoo(msg) => {
+				let chan_handler = &self.message_handler.chan_handler;
+				chan_handler.handle_funding_created_eltoo(their_node_id, &msg);
+			},
+			Message::FundingSignedEltoo(msg) => {
+				let chan_handler = &self.message_handler.chan_handler;
+				chan_handler.handle_funding_signed_eltoo(their_node_id, &msg);
+			},
+			Message::ChannelReadyEltoo(msg) => {
+				self.message_handler.chan_handler.handle_channel_ready_eltoo(their_node_id, &msg);
+			},
+			Message::ShutdownEltoo(msg) => {
+				self.message_handler.chan_handler.handle_shutdown_eltoo(their_node_id, &msg);
+			},
+			Message::ClosingSignedEltoo(msg) => {
+				let chan_handler = &self.message_handler.chan_handler;
+				chan_handler.handle_closing_signed_eltoo(their_node_id, &msg);
+			},
+			Message::UpdateSigned(msg) => {
+				self.message_handler.chan_handler.handle_update_signed(their_node_id, &msg);
+			},
+			Message::UpdateSignedAck(msg) => {
+				self.message_handler.chan_handler.handle_update_signed_ack(their_node_id, &msg);
+			},
+			Message::ChannelReestablishEltoo(msg) => {
+				let chan_handler = &self.message_handler.chan_handler;
+				chan_handler.handle_channel_reestablish_eltoo(their_node_id, &msg);
+			},
+			Message::UpdateNoop(msg) => {
+				self.message_handler.chan_handler.handle_update_noop(their_node_id, &msg);
+			},
+			Message::Yield(msg) => {
+				self.message_handler.chan_handler.handle_yield(their_node_id, &msg);
+			},
+
 			// Routing messages:
 			Message::AnnouncementSignatures(msg) => {
 				let chan_handler = &self.message_handler.chan_handler;
@@ -3127,6 +3170,49 @@ impl<
 									node_id,
 									&msg.channel_id);
 							let msg = Message::ChannelReestablish(msg);
+							self.enqueue_message(&mut *get_peer_for_forwarding!(node_id)?, msg);
+						},
+						MessageSendEvent::SendEltooMessage { ref node_id, msg } => {
+							log_debug!(
+								WithContext::from(&self.logger, Some(*node_id), None, None),
+								"Handling SendEltooMessage event in peer_handler for node {}",
+								node_id
+							);
+							use crate::ln::eltoo::channel::EltooMessage;
+							use crate::ln::eltoo::channelmanager::EltooWireMessage;
+							let msg = match msg {
+								EltooWireMessage::OpenChannel(m) => Message::OpenChannelEltoo(m),
+								EltooWireMessage::AcceptChannel(m) => {
+									Message::AcceptChannelEltoo(m)
+								},
+								EltooWireMessage::FundingCreated(m) => {
+									Message::FundingCreatedEltoo(m)
+								},
+								EltooWireMessage::FundingSigned(m) => {
+									Message::FundingSignedEltoo(m)
+								},
+								EltooWireMessage::ChannelReady(m) => Message::ChannelReadyEltoo(m),
+								EltooWireMessage::Reestablish(m) => {
+									Message::ChannelReestablishEltoo(m)
+								},
+								EltooWireMessage::Channel(inner) => match inner {
+									// The HTLC update messages are BOLT 2 messages reused
+									// unchanged by eltoo.
+									EltooMessage::UpdateAddHtlc(m) => Message::UpdateAddHTLC(m),
+									EltooMessage::UpdateFulfillHtlc(m) => {
+										Message::UpdateFulfillHTLC(m)
+									},
+									EltooMessage::UpdateFailHtlc(m) => Message::UpdateFailHTLC(m),
+									EltooMessage::UpdateSigned(m) => Message::UpdateSigned(m),
+									EltooMessage::UpdateSignedAck(m) => Message::UpdateSignedAck(m),
+									EltooMessage::Yield(m) => Message::Yield(m),
+									EltooMessage::Shutdown(m) => Message::ShutdownEltoo(m),
+									EltooMessage::ClosingSigned(m) => {
+										Message::ClosingSignedEltoo(m)
+									},
+									EltooMessage::ChannelReady(m) => Message::ChannelReadyEltoo(m),
+								},
+							};
 							self.enqueue_message(&mut *get_peer_for_forwarding!(node_id)?, msg);
 						},
 						MessageSendEvent::SendChannelAnnouncement {
